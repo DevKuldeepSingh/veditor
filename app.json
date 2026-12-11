@@ -4,13 +4,7 @@
     "slug": "visual-coding-scratch",
     "version": "1.0.0",
     "orientation": "landscape",
-    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#4D97FF"
-    },
     "assetBundlePatterns": [
       "**/*"
     ],
@@ -19,17 +13,9 @@
       "bundleIdentifier": "com.visual.coding.scratch"
     },
     "android": {
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#4D97FF"
-      },
       "package": "com.visual.coding.scratch"
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    },
-    "plugins": [
-      "react-native-reanimated/plugin"
-    ]
+    "web": {},
+    "plugins": []
   }
 }

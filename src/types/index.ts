@@ -31,6 +31,7 @@ export interface Block {
   hasBottomTab: boolean;
   isContainer: boolean;
   children?: Block[];
+  workspacePosition?: Position;
 }
 
 // Sprite Types
@@ -52,6 +53,12 @@ export interface Sprite {
   scriptChain: Block[];
   isAnimating: boolean;
   currentBlockIndex: number;
+  speechBubble?: SpriteBubble | null;
+}
+
+export interface SpriteBubble {
+  type: 'say' | 'think';
+  text: string;
 }
 
 // Animation State

@@ -13,10 +13,18 @@ const blocksSlice = createSlice({
   name: 'blocks',
   initialState,
   reducers: {
-    addBlockToScript: (state, action: PayloadAction<{ spriteId: string; block: Block; index?: number }>) => {
-      const { spriteId, block, index } = action.payload;
+    addBlockToScript: (state, action: PayloadAction<{
+      spriteId: string;
+      block: Block;
+      index?: number;
+      position?: { x: number; y: number };
+    }>) => {
+      const { spriteId, block, index, position } = action.payload;
       if (!state.scriptArea[spriteId]) {
         state.scriptArea[spriteId] = [];
+      }
+      if (position) {
+        block.workspacePosition = position;
       }
       if (index !== undefined) {
         state.scriptArea[spriteId].splice(index, 0, block);

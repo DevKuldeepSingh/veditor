@@ -1,13 +1,143 @@
-import React, { useState, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, Alert, ScrollView } from 'react-native';
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Image,
+  Alert,
+  ScrollView,
+  useWindowDimensions,
+} from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, {
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+} from 'react-native-reanimated';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '../store';
-import { updateSpriteProperty, swapSpriteAnimations, addSprite, selectSprite } from '../store/spritesSlice';
+import {
+  updateSpritePosition,
+  updateSpriteRotation,
+  updateSpriteBubble,
+  swapSpriteAnimations,
+  addSprite,
+  selectSprite,
+} from '../store/spritesSlice';
 import { AnimationEngine } from '../engine/AnimationEngine';
 import { CollisionDetector } from '../engine/CollisionDetector';
-import { Sprite } from '../types';
+import { Position, Sprite } from '../types';
 
-export default function PreviewStage() {
+interface DraggableStageSpriteProps {
+  sprite: Sprite;
+  selected: boolean;
+  stageWidth: number;
+  onPositionChange: (id: string, position: Position) => void;
+}
+
+function DraggableStageSprite({
+  sprite,
+  selected,
+  stageWidth,
+  onPositionChange,
+}: DraggableStageSpriteProps) {
+  const translateX = useSharedValue(0);
+  const translateY = useSharedValue(0);
+  const startX = useSharedValue(sprite.position.x);
+  const startY = useSharedValue(sprite.position.y);
+  const isDragging = useSharedValue(false);
+  const lastPosition = useRef(sprite.position);
+
+  useLayoutEffect(() => {
+    const positionChanged =
+      sprite.position.x !== lastPosition.current.x ||
+      sprite.position.y !== lastPosition.current.y;
+    lastPosition.current = sprite.position;
+
+    if (positionChanged) {
+      translateX.value = 0;
+      translateY.value = 0;
+      isDragging.value = false;
+    }
+  }, [sprite.position.x, sprite.position.y, translateX, translateY, isDragging]);
+
+  const panGesture = Gesture.Pan()
+    .minDistance(4)
+    .onStart(() => {
+      startX.value = sprite.position.x;
+      startY.value = sprite.position.y;
+      translateX.value = 0;
+      translateY.value = 0;
+      isDragging.value = true;
+    })
+    .onUpdate((event) => {
+      translateX.value = event.translationX;
+      translateY.value = event.translationY;
+    })
+    .onEnd((event) => {
+      const maxX = Math.max(0, stageWidth / 2 - 40);
+      const x = Math.max(-maxX, Math.min(maxX, startX.value + event.translationX));
+      const y = Math.max(-140, Math.min(140, startY.value - event.translationY));
+      runOnJS(onPositionChange)(sprite.id, { x, y });
+      if (x === startX.value && y === startY.value) {
+        translateX.value = 0;
+        translateY.value = 0;
+        isDragging.value = false;
+      }
+    })
+    .onFinalize((_event, success) => {
+      if (!success) {
+        translateX.value = 0;
+        translateY.value = 0;
+        isDragging.value = false;
+      }
+    });
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: translateX.value },
+      { translateY: translateY.value },
+    ],
+    zIndex: isDragging.value ? 10 : 1,
+  }));
+
+  return (
+    <GestureDetector gesture={panGesture}>
+      <Animated.View
+        style={[
+          styles.sprite,
+          {
+            left: sprite.position.x + stageWidth / 2 - 30,
+            top: 140 - sprite.position.y,
+            opacity: selected ? 1 : 0.7,
+          },
+          animatedStyle,
+        ]}
+      >
+        {sprite.speechBubble && (
+          <View
+            style={[
+              styles.speechBubble,
+              sprite.speechBubble.type === 'think' && styles.thoughtBubble,
+            ]}
+          >
+            <Text style={styles.speechBubbleText}>{sprite.speechBubble.text}</Text>
+            <View style={styles.bubbleTail} />
+            <View style={styles.bubbleTailDot} />
+          </View>
+        )}
+        <Text style={[styles.catEmoji, { transform: [{ rotate: `${sprite.rotation - 90}deg` }] }]}>
+          🐱
+        </Text>
+      </Animated.View>
+    </GestureDetector>
+  );
+}
+
+export default function PreviewStage({ compact = false }: { compact?: boolean }) {
+  const { width: windowWidth } = useWindowDimensions();
+  const stageWidth = compact ? windowWidth : 480;
   const dispatch = useDispatch();
   const sprites = useSelector((state: RootState) => state.sprites.sprites);
   const selectedSpriteId = useSelector((state: RootState) => state.sprites.selectedSpriteId);
@@ -39,9 +169,14 @@ export default function PreviewStage() {
     // Initialize animation engine
     animationEngineRef.current = new AnimationEngine(
       (spriteId, updates) => {
-        dispatch(updateSpriteProperty({ id: spriteId, key: 'position' as any, value: updates.position }));
+        if (updates.position) {
+          dispatch(updateSpritePosition({ id: spriteId, position: updates.position }));
+        }
         if (updates.rotation !== undefined) {
-          dispatch(updateSpriteProperty({ id: spriteId, key: 'rotation', value: updates.rotation }));
+          dispatch(updateSpriteRotation({ id: spriteId, rotation: updates.rotation }));
+        }
+        if (updates.speechBubble !== undefined) {
+          dispatch(updateSpriteBubble({ id: spriteId, bubble: updates.speechBubble }));
         }
       },
       (sprite) => {
@@ -65,26 +200,21 @@ export default function PreviewStage() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, compact && styles.compactContainer]}>
       {/* Stage Canvas */}
       <View style={styles.stage}>
         <View style={styles.canvas}>
           {/* Render all sprites */}
           {sprites.map((sprite) => (
-            <View
+            <DraggableStageSprite
               key={sprite.id}
-              style={[
-                styles.sprite,
-                {
-                  left: sprite.position.x + 240,
-                  top: 180 - sprite.position.y,
-                  transform: [{ rotate: `${sprite.rotation - 90}deg` }],
-                  opacity: selectedSpriteId === sprite.id ? 1 : 0.7,
-                },
-              ]}
-            >
-              <Text style={styles.catEmoji}>🐱</Text>
-            </View>
+              sprite={sprite}
+              selected={selectedSpriteId === sprite.id}
+              stageWidth={stageWidth}
+              onPositionChange={(id, position) => {
+                dispatch(updateSpritePosition({ id, position }));
+              }}
+            />
           ))}
         </View>
       </View>
@@ -183,6 +313,11 @@ const styles = StyleSheet.create({
     borderLeftWidth: 1,
     borderLeftColor: '#DDD',
   },
+  compactContainer: {
+    width: '100%',
+    borderLeftWidth: 0,
+    borderTopWidth: 1,
+  },
   stage: {
     height: 360,
     backgroundColor: '#fff',
@@ -201,9 +336,54 @@ const styles = StyleSheet.create({
     height: 60,
     justifyContent: 'center',
     alignItems: 'center',
+    overflow: 'visible',
   },
   catEmoji: {
     fontSize: 50,
+  },
+  speechBubble: {
+    position: 'absolute',
+    left: 42,
+    bottom: 50,
+    maxWidth: 180,
+    minWidth: 60,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#575E75',
+    borderRadius: 14,
+    zIndex: 5,
+    elevation: 5,
+  },
+  thoughtBubble: {
+    borderRadius: 20,
+  },
+  speechBubbleText: {
+    color: '#333',
+    fontSize: 13,
+  },
+  bubbleTail: {
+    position: 'absolute',
+    width: 9,
+    height: 9,
+    left: 10,
+    bottom: -7,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#575E75',
+    borderRadius: 5,
+  },
+  bubbleTailDot: {
+    position: 'absolute',
+    width: 5,
+    height: 5,
+    left: 3,
+    bottom: -13,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#575E75',
+    borderRadius: 3,
   },
   spriteInfo: {
     padding: 12,

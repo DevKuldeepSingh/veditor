@@ -35,7 +35,7 @@ npm start
 - 🟠 Control
 
 ### Middle Panel: Block Palette
-Drag these blocks:
+Click a block to try it immediately on the selected sprite, or drag it into the script area:
 - **move [10] steps**
 - **turn ↻ [15] degrees**
 - **say [Hello!] for [2] seconds**
@@ -45,7 +45,8 @@ Drag these blocks:
 ### Right Panel: Preview Stage
 - 480x360 canvas with sprite
 - Sprite info (x, y, size, direction)
-- **Play button** (green) to execute animations
+- Say/Think blocks display a bubble on the sprite
+- **Play button** (green) to execute the full script
 
 ---
 
@@ -60,10 +61,9 @@ Drag these blocks:
 6. TypeScript + Redux Toolkit ✅
 
 ### 🚧 To Implement
-1. **Drag-and-drop blocks** (high priority)
-2. Block snapping logic
-3. Multiple sprite support
-4. Speech/thought bubble UI
+1. Block snapping and script reordering
+2. Moving blocks into Repeat containers
+3. Smooth/interpolated movement
 
 ---
 
@@ -125,14 +125,9 @@ Documentation (4 files):
 
 ## 🎯 Next Development Tasks
 
-### Priority 1: Drag-and-Drop 🔴
-**What:** Make blocks draggable from palette to script area  
-**How:** Follow `IMPLEMENTATION_GUIDE.md`  
-**Files to create:**
-- `src/components/DraggableBlock.tsx`
-- `src/utils/snapLogic.ts`
-
-**Estimated time:** 2-3 days
+### Priority 1: Script Editing 🔴
+**What:** Add block snapping, reordering, and Repeat container editing
+**How:** Extend the existing drag-and-drop behavior and `src/utils/snapLogic.ts`
 
 ### Priority 2: Block Editing 🟡
 **What:** Make input fields editable  
@@ -151,10 +146,10 @@ Documentation (4 files):
 ### Manual Test Flow
 1. ✅ Open app → See 3-panel layout
 2. ✅ Check block palette → See motion & looks blocks
-3. 🚧 Drag block → (needs implementation)
-4. 🚧 Drop in script area → (needs implementation)
+3. ✅ Click a palette block → Sprite updates immediately
+4. ✅ Drag a block into the script area → Block is added to the script
 5. 🚧 Edit block values → (needs implementation)
-6. ✅ Press Play → Animation executes
+6. ✅ Click a script block or press Play → Animation executes
 7. ✅ Add second sprite → Collision detection works
 
 ---
@@ -233,7 +228,7 @@ npm install --save-dev typescript @types/react
 - [ ] Can see block palette
 - [ ] Can see preview stage
 - [ ] Play button is visible
-- [ ] Ready to implement drag-drop
+- [ ] Can preview, drag, and run blocks
 
 ---
 
@@ -267,6 +262,6 @@ Your project is fully set up with:
 npm install && npm start
 ```
 
-**Then:** Follow IMPLEMENTATION_GUIDE.md to add drag-and-drop! 🚀
+**Then:** Click a block to preview it, or drag it into the script area and press Play. 🚀
 
 Good luck! 🎯

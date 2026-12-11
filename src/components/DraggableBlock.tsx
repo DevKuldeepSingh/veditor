@@ -1,68 +1,87 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
+  runOnJS,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
-  runOnJS,
 } from 'react-native-reanimated';
-import { Block } from '../types';
+import { BlockTemplate } from '../types';
 import BlockComponent from './BlockComponent';
 
 interface DraggableBlockProps {
-  block: Block;
-  onDragEnd: (blockId: string, x: number, y: number) => void;
-  onDragStart?: () => void;
-  initialX?: number;
-  initialY?: number;
+  template: BlockTemplate;
+  onPress: () => void;
+  onDragStart: (
+    template: BlockTemplate,
+    x: number,
+    y: number,
+    offsetX: number,
+    offsetY: number,
+  ) => void;
+  onDragMove: (template: BlockTemplate, x: number, y: number) => void;
+  onDrop: (x: number, y: number) => void;
+  onDragCancel: () => void;
 }
 
 export default function DraggableBlock({
-  block,
-  onDragEnd,
+  template,
+  onPress,
   onDragStart,
-  initialX = 0,
-  initialY = 0,
+  onDragMove,
+  onDrop,
+  onDragCancel,
 }: DraggableBlockProps) {
-  const translateX = useSharedValue(initialX);
-  const translateY = useSharedValue(initialY);
-  const startX = useSharedValue(0);
-  const startY = useSharedValue(0);
+  const translateX = useSharedValue(0);
+  const translateY = useSharedValue(0);
   const isDragging = useSharedValue(false);
 
-  const panGesture = Gesture.Pan()
-    .onStart(() => {
+  const panGesture = Gesture.Pan();
+  if (Platform.OS === 'web') {
+    panGesture.minDistance(5);
+  } else {
+    panGesture.activateAfterLongPress(180);
+  }
+  panGesture
+    .onStart((event) => {
       isDragging.value = true;
-      startX.value = translateX.value;
-      startY.value = translateY.value;
-      if (onDragStart) {
-        runOnJS(onDragStart)();
-      }
+      runOnJS(onDragStart)(template, event.absoluteX, event.absoluteY, event.x, event.y);
     })
     .onUpdate((event) => {
-      translateX.value = startX.value + event.translationX;
-      translateY.value = startY.value + event.translationY;
+      translateX.value = event.translationX;
+      translateY.value = event.translationY;
+      runOnJS(onDragMove)(template, event.absoluteX, event.absoluteY);
     })
-    .onEnd(() => {
+    .onEnd((event) => {
+      runOnJS(onDrop)(event.absoluteX, event.absoluteY);
+    })
+    .onFinalize((_event, success) => {
       isDragging.value = false;
-      runOnJS(onDragEnd)(block.id, translateX.value, translateY.value);
+      translateX.value = 0;
+      translateY.value = 0;
+      if (!success) runOnJS(onDragCancel)();
+    });
+
+  const tapGesture = Gesture.Tap()
+    .maxDuration(250)
+    .maxDistance(4)
+    .onEnd((_event, success) => {
+      if (success) runOnJS(onPress)();
     });
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [
       { translateX: translateX.value },
       { translateY: translateY.value },
-      { scale: withSpring(isDragging.value ? 1.05 : 1) },
     ],
-    shadowOpacity: withSpring(isDragging.value ? 0.3 : 0.1),
     zIndex: isDragging.value ? 1000 : 1,
+    opacity: isDragging.value ? 0 : 1,
   }));
 
   return (
-    <GestureDetector gesture={panGesture}>
+    <GestureDetector gesture={Gesture.Race(panGesture, tapGesture)}>
       <Animated.View style={[styles.container, animatedStyle]}>
-        <BlockComponent block={block} />
+        <BlockComponent template={template} isTemplate />
       </Animated.View>
     </GestureDetector>
   );

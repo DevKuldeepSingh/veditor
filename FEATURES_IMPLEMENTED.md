@@ -1,8 +1,8 @@
-# ✅ Features Implemented - Drag & Drop Update
+# ✅ Features Implemented - Scratch-Style Interaction
 
 ## 🎉 What's New!
 
-I've just implemented the **complete interactive system** for the Visual Coding Scratch app!
+The editor supports immediate block previews, drag-and-drop script creation, and clickable scripts.
 
 ---
 
@@ -10,13 +10,13 @@ I've just implemented the **complete interactive system** for the Visual Coding 
 
 ### 1. **Block Addition System** ✅
 **How it works:**
-- **Tap any block** in the palette → It's instantly added to script area
-- Simple, intuitive interaction
-- No complex drag gestures needed (better for touch screens)
+- **Tap a palette block** → It runs immediately on the selected sprite
+- **Drag a palette block into the script area** → It is added to that sprite's script
+- Click a script block to run the script from that point
 
 **Files:**
-- `src/components/BlockPalette.tsx` - Updated with TouchableOpacity
-- Uses Redux to add blocks instantly
+- `src/components/BlockPalette.tsx` - Palette interactions
+- `src/components/DraggableBlock.tsx` - Drag gesture and drop handling
 
 ### 2. **Block Input Editing** ✅
 **How it works:**
@@ -62,16 +62,17 @@ I've just implemented the **complete interactive system** for the Visual Coding 
 
 ### 5. **Improved Script Area** ✅
 **Features:**
-- Empty state message: "Tap blocks from palette"
-- Helpful hint: "Press ▶ Play to run script"
+- Empty state explains preview and drag behavior
+- Click a script block to run from that block
+- Press ▶ Play to run the full script
 - Clean, modern UI
 - Scroll support for long scripts
 - Delete button per block
 
 ### 6. **DraggableBlock Component** ✅
 **What it does:**
-- Foundation for future drag-and-drop
-- Gesture handling with spring animations
+- Adds palette blocks to the script area on drop
+- Gesture handling with spring reset
 - Scale effect while dragging
 - Shadow effects
 
@@ -134,7 +135,7 @@ I've just implemented the **complete interactive system** for the Visual Coding 
 | **Multiple Sprites** | ✅ | ✨ **NEW!** Add/select sprites |
 | **Play Button** | ✅ | Executes all sprite scripts |
 | **Hero Feature: Collision** | ✅ | Detects & swaps animations |
-| **Drag-Drop Interaction** | ✅ | Tap-to-add (mobile-friendly) |
+| **Drag-Drop Interaction** | ✅ | Drag palette blocks into scripts |
 | **Block Editing** | ✅ | ✨ **NEW!** Edit inputs |
 | **TypeScript** | ✅ | Full type safety |
 | **Redux Toolkit** | ✅ | State management |
@@ -241,8 +242,8 @@ I've just implemented the **complete interactive system** for the Visual Coding 
 
 | Feature | Priority | Status |
 |---------|----------|--------|
-| Advanced drag-drop (draggable blocks) | Low | 🚧 Foundation ready |
-| Speech/thought bubbles UI | Low | 🚧 Logic complete |
+| Advanced drag-drop (reordering and nested blocks) | Medium | 🚧 Not implemented |
+| Speech/thought bubbles UI | Low | ✅ Visible on sprite |
 | Save/load projects | Low | ⏸️ Future |
 | Sound effects | Low | ⏸️ Future |
 
@@ -250,32 +251,20 @@ I've just implemented the **complete interactive system** for the Visual Coding 
 
 ## 💡 Design Decisions
 
-### Why "Tap to Add" instead of Drag-Drop?
+### Why support both tap and drag?
 
 **Benefits:**
-1. ✅ **Simpler** - One tap vs long-press + drag
-2. ✅ **Faster** - Instant feedback
-3. ✅ **Touch-friendly** - Better for mobile
-4. ✅ **Less error-prone** - No accidental drops
-5. ✅ **Accessible** - Works on all devices
+1. ✅ **Immediate feedback** - Tap a palette block to try it on the sprite
+2. ✅ **Script building** - Drag blocks into the script area
+3. ✅ **Touch-friendly** - Long-press and drag works on narrow screens
+4. ✅ **Script execution** - Click a script block or press Play
 
-**Scratch uses drag-drop because:**
-- Desktop-first (mouse precision)
-- Large screen real estate
-- Educational (shows physical block movement)
+### Remaining drag-and-drop work
 
-**React Native mobile benefits from tap:**
-- Touch-first interface
-- Smaller screens
-- Faster workflow
-- Native mobile patterns
-
-### Future: Optional Drag-Drop
-
-The `DraggableBlock.tsx` and `snapLogic.ts` are ready if you want to add:
+The basic palette-to-script drop is implemented. Remaining improvements include:
 - Reordering blocks by dragging
-- Moving blocks between sprites
-- Advanced block manipulation
+- Snapping blocks together
+- Moving blocks into Repeat containers
 
 ---
 
@@ -284,9 +273,11 @@ The `DraggableBlock.tsx` and `snapLogic.ts` are ready if you want to add:
 ### Test 1: Basic Block Addition
 ```
 1. Tap "move 10 steps" in palette
-2. ✅ Appears in script area
-3. Tap "say Hello! for 2 seconds"
-4. ✅ Appears below first block
+2. ✅ Sprite moves immediately
+3. Drag "say Hello! for 2 seconds" into the script area
+4. ✅ Block appears in the script
+5. Click the script block or press ▶ Play
+6. ✅ Sprite displays the bubble
 ```
 
 ### Test 2: Block Editing

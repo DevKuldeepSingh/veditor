@@ -1,5 +1,5 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-import { Sprite, Position } from '../types';
+import { Sprite, Position, SpriteBubble } from '../types';
 
 interface SpritesState {
   sprites: Sprite[];
@@ -54,6 +54,12 @@ const spritesSlice = createSlice({
         sprite.rotation = action.payload.rotation;
       }
     },
+    updateSpriteBubble: (state, action: PayloadAction<{ id: string; bubble: SpriteBubble | null }>) => {
+      const sprite = state.sprites.find(s => s.id === action.payload.id);
+      if (sprite) {
+        sprite.speechBubble = action.payload.bubble;
+      }
+    },
     updateSpriteProperty: (state, action: PayloadAction<{ id: string; key: keyof Sprite; value: any }>) => {
       const sprite = state.sprites.find(s => s.id === action.payload.id);
       if (sprite) {
@@ -78,6 +84,7 @@ export const {
   selectSprite,
   updateSpritePosition,
   updateSpriteRotation,
+  updateSpriteBubble,
   updateSpriteProperty,
   swapSpriteAnimations,
 } = spritesSlice.actions;

@@ -1,75 +1,65 @@
 import React from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
-import { useDispatch, useSelector } from 'react-redux';
+import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { BLOCK_TEMPLATES } from '../constants/blockTemplates';
-import { createBlockFromTemplate } from '../utils/blockUtils';
-import { addBlockToScript } from '../store/blocksSlice';
-import { RootState } from '../store';
-import BlockComponent from './BlockComponent';
+import { BlockTemplate } from '../types';
+import DraggableBlock from './DraggableBlock';
 
-export default function BlockPalette() {
-  const dispatch = useDispatch();
-  const selectedSpriteId = useSelector((state: RootState) => state.sprites.selectedSpriteId);
+interface BlockPaletteProps {
+  onRunTemplate: (template: BlockTemplate) => void;
+  onDragStart: (
+    template: BlockTemplate,
+    x: number,
+    y: number,
+    offsetX: number,
+    offsetY: number,
+  ) => void;
+  onDragMove: (template: BlockTemplate, x: number, y: number) => void;
+  onDropTemplate: (template: BlockTemplate, x: number, y: number) => void;
+  onDragCancel: () => void;
+  compact?: boolean;
+}
 
-  const motionBlocks = BLOCK_TEMPLATES.filter(b => b.category === 'motion');
-  const looksBlocks = BLOCK_TEMPLATES.filter(b => b.category === 'looks');
-  const controlBlocks = BLOCK_TEMPLATES.filter(b => b.category === 'control');
+export default function BlockPalette({
+  onRunTemplate,
+  onDragStart,
+  onDragMove,
+  onDropTemplate,
+  onDragCancel,
+  compact = false,
+}: BlockPaletteProps) {
+  const categories = [
+    { title: 'Motion', key: 'motion' },
+    { title: 'Looks', key: 'looks' },
+    { title: 'Control', key: 'control' },
+  ] as const;
 
-  const handleBlockPress = (template: typeof BLOCK_TEMPLATES[0]) => {
-    if (!selectedSpriteId) return;
-
-    // Create a new block from template
-    const newBlock = createBlockFromTemplate(template);
-
-    // Add to script area
-    dispatch(addBlockToScript({
-      spriteId: selectedSpriteId,
-      block: newBlock,
-    }));
-  };
+  const content = categories.map((category) => (
+    <View key={category.key}>
+      <Text style={styles.categoryTitle}>{category.title}</Text>
+      {BLOCK_TEMPLATES.filter((template) => template.category === category.key).map((template) => (
+        <View key={template.type} style={styles.blockWrapper}>
+          <DraggableBlock
+            template={template}
+            onPress={() => onRunTemplate(template)}
+            onDragStart={onDragStart}
+            onDragMove={onDragMove}
+            onDrop={(x, y) => onDropTemplate(template, x, y)}
+            onDragCancel={onDragCancel}
+          />
+        </View>
+      ))}
+    </View>
+  ));
 
   return (
-    <View style={styles.container}>
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
-        {/* Motion Category */}
-        <Text style={styles.categoryTitle}>Motion</Text>
-        {motionBlocks.map((template, index) => (
-          <TouchableOpacity
-            key={`motion-${index}`}
-            style={styles.blockWrapper}
-            onPress={() => handleBlockPress(template)}
-            activeOpacity={0.7}
-          >
-            <BlockComponent template={template} isTemplate />
-          </TouchableOpacity>
-        ))}
-
-        {/* Looks Category */}
-        <Text style={[styles.categoryTitle, { marginTop: 20 }]}>Looks</Text>
-        {looksBlocks.map((template, index) => (
-          <TouchableOpacity
-            key={`looks-${index}`}
-            style={styles.blockWrapper}
-            onPress={() => handleBlockPress(template)}
-            activeOpacity={0.7}
-          >
-            <BlockComponent template={template} isTemplate />
-          </TouchableOpacity>
-        ))}
-
-        {/* Control Category */}
-        <Text style={[styles.categoryTitle, { marginTop: 20 }]}>Control</Text>
-        {controlBlocks.map((template, index) => (
-          <TouchableOpacity
-            key={`control-${index}`}
-            style={styles.blockWrapper}
-            onPress={() => handleBlockPress(template)}
-            activeOpacity={0.7}
-          >
-            <BlockComponent template={template} isTemplate />
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
+    <View style={[styles.container, compact && styles.compactContainer]}>
+      {compact ? (
+        <View style={styles.compactContent}>{content}</View>
+      ) : (
+        <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+          {content}
+        </ScrollView>
+      )}
     </View>
   );
 }
@@ -80,6 +70,15 @@ const styles = StyleSheet.create({
     backgroundColor: '#F9F9F9',
     borderRightWidth: 1,
     borderRightColor: '#DDD',
+  },
+  compactContainer: {
+    width: '100%',
+    borderRightWidth: 0,
+    borderBottomWidth: 1,
+    borderBottomColor: '#DDD',
+  },
+  compactContent: {
+    padding: 10,
   },
   scrollView: {
     flex: 1,

@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TextInput, StyleSheet } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
-import { BlockTemplate, Block } from '../types';
+import { BlockTemplate, Block, BlockInput } from '../types';
 import { updateBlockInput } from '../store/blocksSlice';
 import { RootState } from '../store';
 
@@ -16,6 +16,8 @@ export default function BlockComponent({ template, block, isTemplate = false }: 
   const selectedSpriteId = useSelector((state: RootState) => state.sprites.selectedSpriteId);
   const data = template || block;
   if (!data) return null;
+  const inputs: Array<BlockInput | Omit<BlockInput, 'id'>> =
+    block?.inputs ?? template?.defaultInputs ?? [];
 
   const handleInputChange = (inputIndex: number, value: string) => {
     if (!block || !selectedSpriteId || isTemplate) return;
@@ -32,7 +34,8 @@ export default function BlockComponent({ template, block, isTemplate = false }: 
     }));
   };
 
-  const renderInputField = (input: any, index: number) => {
+  const renderInputField = (input: Omit<BlockInput, 'id'> | BlockInput | undefined, index: number) => {
+    if (!input) return null;
     if (input.type === 'number') {
       return (
         <View key={index} style={styles.inputWrapper}>
@@ -73,7 +76,7 @@ export default function BlockComponent({ template, block, isTemplate = false }: 
       return (
         <View style={styles.labelRow}>
           <Text style={styles.labelText}>move</Text>
-          {renderInputField(data.inputs?.[0] || (data as any).defaultInputs[0], 0)}
+          {renderInputField(inputs[0], 0)}
           <Text style={styles.labelText}>steps</Text>
         </View>
       );
@@ -83,7 +86,7 @@ export default function BlockComponent({ template, block, isTemplate = false }: 
       return (
         <View style={styles.labelRow}>
           <Text style={styles.labelText}>{label}</Text>
-          {renderInputField(data.inputs?.[0] || (data as any).defaultInputs[0], 0)}
+          {renderInputField(inputs[0], 0)}
           <Text style={styles.labelText}>degrees</Text>
         </View>
       );
@@ -93,9 +96,9 @@ export default function BlockComponent({ template, block, isTemplate = false }: 
       return (
         <View style={styles.labelRow}>
           <Text style={styles.labelText}>go to x:</Text>
-          {renderInputField(data.inputs?.[0] || (data as any).defaultInputs[0], 0)}
+          {renderInputField(inputs[0], 0)}
           <Text style={styles.labelText}>y:</Text>
-          {renderInputField(data.inputs?.[1] || (data as any).defaultInputs[1], 1)}
+          {renderInputField(inputs[1], 1)}
         </View>
       );
     }
@@ -104,7 +107,7 @@ export default function BlockComponent({ template, block, isTemplate = false }: 
       return (
         <View style={styles.labelRow}>
           <Text style={styles.labelText}>{label}</Text>
-          {renderInputField(data.inputs?.[0] || (data as any).defaultInputs[0], 0)}
+          {renderInputField(inputs[0], 0)}
         </View>
       );
     }
@@ -113,9 +116,9 @@ export default function BlockComponent({ template, block, isTemplate = false }: 
       return (
         <View style={styles.labelRow}>
           <Text style={styles.labelText}>{label}</Text>
-          {renderInputField(data.inputs?.[0] || (data as any).defaultInputs[0], 0)}
+          {renderInputField(inputs[0], 0)}
           <Text style={styles.labelText}>for</Text>
-          {renderInputField(data.inputs?.[1] || (data as any).defaultInputs[1], 1)}
+          {renderInputField(inputs[1], 1)}
           <Text style={styles.labelText}>seconds</Text>
         </View>
       );
@@ -125,7 +128,7 @@ export default function BlockComponent({ template, block, isTemplate = false }: 
       return (
         <View style={styles.labelRow}>
           <Text style={styles.labelText}>repeat</Text>
-          {renderInputField(data.inputs?.[0] || (data as any).defaultInputs[0], 0)}
+          {renderInputField(inputs[0], 0)}
         </View>
       );
     }
@@ -144,6 +147,8 @@ export default function BlockComponent({ template, block, isTemplate = false }: 
 
 const styles = StyleSheet.create({
   container: {
+    width: '100%',
+    flexShrink: 1,
     borderRadius: 4,
     paddingVertical: 6,
     paddingHorizontal: 10,
@@ -158,6 +163,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
+    flexShrink: 1,
   },
   labelText: {
     color: '#fff',
@@ -179,9 +185,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   numberInput: {
-    minWidth: 40,
+    width: 58,
   },
   textInput: {
-    minWidth: 60,
+    width: 100,
   },
 });

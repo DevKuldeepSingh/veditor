@@ -2,68 +2,93 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '../store';
-import { removeBlockFromScript, reorderBlocks } from '../store/blocksSlice';
-import DraggableBlock from './DraggableBlock';
+import { Block } from '../types';
+import { removeBlockFromScript } from '../store/blocksSlice';
 import BlockComponent from './BlockComponent';
 
-export default function ScriptArea() {
+interface ScriptAreaProps {
+  scriptAreaRef: React.RefObject<View>;
+  onRunBlocks: (blocks: Block[]) => void;
+  compact?: boolean;
+}
+
+export default function ScriptArea({
+  scriptAreaRef,
+  onRunBlocks,
+  compact = false,
+}: ScriptAreaProps) {
+  const [workspaceWidth, setWorkspaceWidth] = useState(0);
   const dispatch = useDispatch();
   const selectedSpriteId = useSelector((state: RootState) => state.sprites.selectedSpriteId);
   const blocks = useSelector((state: RootState) =>
     selectedSpriteId ? state.blocks.scriptArea[selectedSpriteId] || [] : []
   );
-
-  const handleBlockDragEnd = (blockId: string, x: number, y: number) => {
-    // For now, blocks just stay in their current order
-    // Advanced: implement reordering based on drag position
-    console.log(`Block ${blockId} dragged to x:${x}, y:${y}`);
-  };
+  const contentWidth = Math.max(0, workspaceWidth - 40);
+  const positionedBlockWidth = Math.min(320, contentWidth);
+  const maxBlockLeft = Math.max(0, contentWidth - positionedBlockWidth);
 
   const handleDeleteBlock = (blockId: string) => {
     if (!selectedSpriteId) return;
     dispatch(removeBlockFromScript({ spriteId: selectedSpriteId, blockId }));
   };
 
-  if (!selectedSpriteId) {
-    return (
-      <View style={styles.container}>
-        <Text style={styles.placeholder}>Select a sprite to start coding</Text>
-      </View>
-    );
-  }
-
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
-      {blocks.length === 0 ? (
-        <Text style={styles.placeholder}>
-          👈 Tap blocks from the palette to add them here
-        </Text>
+    <View
+      ref={scriptAreaRef}
+      onLayout={(event) => setWorkspaceWidth(event.nativeEvent.layout.width)}
+      style={[styles.container, compact && styles.compactContainer]}
+    >
+      {!selectedSpriteId ? (
+        <Text style={styles.placeholder}>Select a sprite to start coding</Text>
       ) : (
-        <View style={styles.blocksContainer}>
-          {blocks.map((block, index) => (
-            <View key={block.id} style={styles.blockRow}>
-              <View style={styles.blockWrapper}>
-                <BlockComponent block={block} />
-              </View>
-              <TouchableOpacity
-                style={styles.deleteButton}
-                onPress={() => handleDeleteBlock(block.id)}
-              >
-                <Text style={styles.deleteIcon}>🗑️</Text>
-              </TouchableOpacity>
+        <ScrollView style={styles.scrollView} contentContainerStyle={styles.contentContainer}>
+          {blocks.length === 0 ? (
+            <Text style={styles.placeholder}>
+              Drag a copy here to build a script. Palette blocks stay available to reuse.
+            </Text>
+          ) : (
+            <View style={styles.blocksContainer}>
+              {blocks.map((block, index) => (
+                <View
+                  key={block.id}
+                  style={[
+                    styles.blockRow,
+                    block.workspacePosition && {
+                      position: 'absolute',
+                      left: Math.min(maxBlockLeft, block.workspacePosition.x),
+                      top: block.workspacePosition.y,
+                      width: positionedBlockWidth,
+                    },
+                  ]}
+                >
+                  <TouchableOpacity
+                    style={styles.blockWrapper}
+                    activeOpacity={1}
+                    onPress={() => onRunBlocks(blocks.slice(index))}
+                  >
+                    <BlockComponent block={block} />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.deleteButton}
+                    onPress={() => handleDeleteBlock(block.id)}
+                  >
+                    <Text style={styles.deleteIcon}>🗑️</Text>
+                  </TouchableOpacity>
+                </View>
+              ))}
             </View>
-          ))}
-        </View>
-      )}
+          )}
 
-      {blocks.length > 0 && (
-        <View style={styles.hint}>
-          <Text style={styles.hintText}>
-            💡 Tip: Press ▶ Play button to run your script!
-          </Text>
-        </View>
+          {blocks.length > 0 && (
+            <View style={styles.hint}>
+              <Text style={styles.hintText}>
+                Click a block to run from there, or press ▶ to run the full script.
+              </Text>
+            </View>
+          )}
+        </ScrollView>
       )}
-    </ScrollView>
+    </View>
   );
 }
 
@@ -71,6 +96,15 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F9FAFB',
+  },
+  compactContainer: {
+    flex: 0,
+    height: 280,
+    borderBottomWidth: 1,
+    borderBottomColor: '#DDD',
+  },
+  scrollView: {
+    flex: 1,
   },
   contentContainer: {
     padding: 20,
@@ -81,8 +115,10 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: 'center',
     marginTop: 50,
+    paddingHorizontal: 12,
   },
   blocksContainer: {
+    position: 'relative',
     gap: 8,
   },
   blockRow: {
